@@ -134,6 +134,14 @@ import {
     return "⭐";
   }
 
+  /** Thumbnail style+contents for a job/responsabilidad card: its own photo when set, else a colored emoji tile. */
+  function thumbMarkup(item, color) {
+    if (item.imageDataUrl) {
+      return { style: `background-image:url('${item.imageDataUrl}');background-size:cover;background-position:center;`, inner: "" };
+    }
+    return { style: `background:${color}`, inner: iconFor(item.title) };
+  }
+
   // ---- Task packs (pre-made bundles of jobs) ----
   function buildSpringPack() {
     const rooms = ["Sala de estar", "Cocina", "Baño", "Dormitorio principal", "Dormitorio de los niños",
@@ -616,8 +624,9 @@ import {
         locked ? `<span class="detail-badge lock">🔒 Bloqueado</span>` : "",
         pending ? `<span class="detail-badge pending">Pendiente de aprobación</span>` : "",
       ].join("");
+      const thumb = thumbMarkup(job, m ? m.color : "#B7B2C9");
       row.innerHTML = `
-        <div class="job-thumb" style="background:${m ? m.color : "#B7B2C9"}">${iconFor(job.title)}</div>
+        <div class="job-thumb" style="${thumb.style}">${thumb.inner}</div>
         <div class="job-main">
           <div class="job-title">${job.title}</div>
           <div class="job-meta">${m ? m.name : "Gratis para todos"} · ${scheduleText(job)}</div>
@@ -675,8 +684,9 @@ import {
       const row = document.createElement("div");
       row.className = "job-card";
       const badge = pending ? `<span class="detail-badge pending">Pendiente de aprobación</span>` : "";
+      const thumb = thumbMarkup(r, m ? m.color : "#B7B2C9");
       row.innerHTML = `
-        <div class="job-thumb" style="background:${m ? m.color : "#B7B2C9"}">${iconFor(r.title)}</div>
+        <div class="job-thumb" style="${thumb.style}">${thumb.inner}</div>
         <div class="job-main">
           <div class="job-title">${r.title}</div>
           <div class="job-meta">${m ? m.name : "Sin asignar"} · ${scheduleText(r)}</div>
@@ -835,9 +845,15 @@ import {
     const m = job.assignee ? member(job.assignee) : null;
     document.getElementById("sub-header-title").textContent = job.title;
     const photo = document.getElementById("job-detail-photo");
-    photo.className = "detail-photo job-photo";
-    photo.style.background = m ? m.color : "#B7B2C9";
-    photo.textContent = iconFor(job.title);
+    if (job.imageDataUrl) {
+      photo.className = "detail-photo";
+      photo.style.background = `url('${job.imageDataUrl}') center/cover no-repeat`;
+      photo.textContent = "";
+    } else {
+      photo.className = "detail-photo job-photo";
+      photo.style.background = m ? m.color : "#B7B2C9";
+      photo.textContent = iconFor(job.title);
+    }
     document.getElementById("job-detail-schedule").textContent = `Disponible: ${scheduleText(job)}`;
     document.getElementById("job-detail-price").textContent = formatMoney(job.priceCents);
     document.getElementById("job-detail-assignee").textContent = m ? `Asignado a ${m.name}` : "Gratis para todos";

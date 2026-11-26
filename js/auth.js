@@ -11,17 +11,11 @@ let currentSession = null; // { householdId, householdName, loggedInAs, memberId
 //
 // The household itself is a real Supabase Auth user (see above), but
 // individual family members aren't - Supabase Auth has no notion of a
-// password-protected sub-profile under one account. Until that gets a
-// real `household_members` table + RPC (same pattern as the household
-// lookups below), member profiles are kept locally, keyed by household,
-// using the same placeholder hashing as before. Swapping this for a real
-// table only means rewriting the functions in this section.
-const MEMBERS_KEY_PREFIX = "homey-household-members-";
+// password-protected sub-profile under one account. Member profiles live
+// in the `household_members` table (RLS-scoped to household_id =
+// auth.uid()), so every device signed into the same household sees the
+// same members instead of each browser keeping its own local copy.
 const ACTIVE_MEMBER_KEY_PREFIX = "homey-active-member-";
-
-function uid() {
-  return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-}
 
 // Not a real cryptographic hash - placeholder scaffolding only.
 function weakHash(text) {
@@ -32,26 +26,23 @@ function weakHash(text) {
   return h.toString(36);
 }
 
-function loadMembers(householdId) {
-  try {
-    const raw = localStorage.getItem(MEMBERS_KEY_PREFIX + householdId);
-    return raw ? JSON.parse(raw) : [];
-  } catch (e) {
-    return [];
-  }
-}
-
-function saveMembers(householdId, members) {
-  try { localStorage.setItem(MEMBERS_KEY_PREFIX + householdId, JSON.stringify(members)); } catch (e) { /* ignore */ }
-}
-
 function publicMember(m) {
   return { id: m.id, name: m.name, role: m.role };
 }
 
+async function loadMembers(householdId) {
+  const { data, error } = await supabase
+    .from("household_members")
+    .select("id, name, role, password_hash")
+    .eq("household_id", householdId)
+    .order("created_at", { ascending: true });
+  if (error || !data) return [];
+  return data.map(m => ({ id: m.id, name: m.name, role: m.role, passwordHash: m.password_hash }));
+}
+
 /** All members of a household, without password hashes. */
-export function listMembers(householdId) {
-  return loadMembers(householdId).map(publicMember);
+export async function listMembers(householdId) {
+  return (await loadMembers(householdId)).map(publicMember);
 }
 
 /**
@@ -59,11 +50,15 @@ export function listMembers(householdId) {
  * yet, reusing their registration name/password. Idempotent.
  */
 async function ensureOwnerMember(householdId, { name, password }) {
-  const members = loadMembers(householdId);
+  const members = await loadMembers(householdId);
   if (members.length > 0) return publicMember(members[0]);
-  const owner = { id: uid(), name, role: "Padre", passwordHash: weakHash(password) };
-  saveMembers(householdId, [owner]);
-  return publicMember(owner);
+  const { data, error } = await supabase
+    .from("household_members")
+    .insert({ household_id: householdId, name, role: "Padre", password_hash: weakHash(password) })
+    .select("id, name, role")
+    .single();
+  if (error || !data) return null;
+  return publicMember(data);
 }
 
 /**
@@ -75,23 +70,27 @@ export async function addMember(householdId, { name, role, password }) {
   if (!name || !password) {
     return { member: null, error: "Completa el nombre y la contraseña." };
   }
-  const members = loadMembers(householdId);
-  const member = { id: uid(), name, role: role || "Niño", passwordHash: weakHash(password) };
-  members.push(member);
-  saveMembers(householdId, members);
-  return { member: publicMember(member), error: null };
+  const { data, error } = await supabase
+    .from("household_members")
+    .insert({ household_id: householdId, name, role: role || "Niño", password_hash: weakHash(password) })
+    .select("id, name, role")
+    .single();
+  if (error || !data) {
+    return { member: null, error: "No se pudo añadir el miembro. Intenta de nuevo." };
+  }
+  return { member: publicMember(data), error: null };
 }
 
 function activeMemberKey(householdId) {
   return ACTIVE_MEMBER_KEY_PREFIX + householdId;
 }
 
-function attachActiveMember(household) {
+async function attachActiveMember(household) {
   if (!household) return household;
   let memberId = null;
   try { memberId = localStorage.getItem(activeMemberKey(household.householdId)); } catch (e) { /* ignore */ }
   if (!memberId) return household;
-  const member = loadMembers(household.householdId).find(m => m.id === memberId);
+  const member = (await loadMembers(household.householdId)).find(m => m.id === memberId);
   if (!member) return household;
   return { ...household, memberId: member.id, memberName: member.name, memberRole: member.role };
 }
@@ -101,7 +100,7 @@ function attachActiveMember(household) {
  * { session, error }.
  */
 export async function memberLogIn({ householdId, memberId, password }) {
-  const member = loadMembers(householdId).find(m => m.id === memberId);
+  const member = (await loadMembers(householdId)).find(m => m.id === memberId);
   if (!member || member.passwordHash !== weakHash(password)) {
     return { session: null, error: "Contraseña incorrecta." };
   }
@@ -145,8 +144,8 @@ function notify(session) {
 // Supabase's own auth listener (below) only knows about the household;
 // re-attach whichever member was last logged in for it so a page reload
 // (or a token refresh) doesn't silently drop back to the member picker.
-function notifyHousehold(household) {
-  notify(attachActiveMember(household));
+async function notifyHousehold(household) {
+  notify(await attachActiveMember(household));
 }
 
 // Keep our session in sync with Supabase's own auth state (handles page

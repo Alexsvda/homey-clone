@@ -75,3 +75,25 @@ grant execute on function household_name_taken(text) to anon, authenticated;
 -- consulted.
 grant select, insert, update on households to authenticated;
 grant select on households to anon;
+
+-- Per-member profiles (name/role/password) for a household. The household
+-- itself is the real Supabase Auth user; individual members are app-level
+-- sub-profiles gated by this table so every device signed in as the same
+-- household sees the same member list (previously kept in localStorage,
+-- which meant members never left the browser that created them).
+create table if not exists household_members (
+  id uuid primary key default gen_random_uuid(),
+  household_id uuid not null references households (id) on delete cascade,
+  name text not null,
+  role text not null check (role in ('Padre', 'Adolescente', 'Niño')),
+  password_hash text not null,
+  created_at timestamptz not null default now()
+);
+
+alter table household_members enable row level security;
+
+create policy "household_members_all_own" on household_members
+  for all using (household_id = auth.uid())
+  with check (household_id = auth.uid());
+
+grant select, insert, update, delete on household_members to authenticated;

@@ -394,8 +394,8 @@ import {
     return PALETTE.find(c => !used.has(c)) || PALETTE[state.members.length % PALETTE.length];
   }
 
-  function syncMembersFromAuth(householdId) {
-    const authMembers = listMembers(householdId);
+  async function syncMembersFromAuth(householdId) {
+    const authMembers = await listMembers(householdId);
     authMembers.forEach(am => {
       const existing = state.members.find(m => m.id === am.id);
       if (existing) existing.name = am.name;
@@ -434,10 +434,14 @@ import {
     saveState();
   }
 
-  function renderMemberSelect(session) {
+  let memberSelectRenderToken = 0;
+  async function renderMemberSelect(session) {
+    const myToken = ++memberSelectRenderToken;
+    const members = await listMembers(session.householdId);
+    if (myToken !== memberSelectRenderToken) return; // a newer call already took over
     const grid = document.getElementById("member-select-grid");
     grid.innerHTML = "";
-    listMembers(session.householdId).forEach(m => {
+    members.forEach(m => {
       const color = member(m.id)?.color || nextPaletteColor();
       const card = document.createElement("button");
       card.className = "member-select-card";
@@ -458,18 +462,18 @@ import {
     });
   }
 
-  function applySessionVisibility(session) {
+  async function applySessionVisibility(session) {
     const hasMember = !!(session && session.memberId);
     document.getElementById("app").classList.toggle("hidden", !hasMember);
     document.getElementById("auth").classList.toggle("hidden", hasMember);
     if (!session) {
       showAuthView("auth-welcome");
     } else if (!hasMember) {
-      syncMembersFromAuth(session.householdId);
-      renderMemberSelect(session);
+      await syncMembersFromAuth(session.householdId);
+      await renderMemberSelect(session);
       showAuthView("auth-member-select");
     } else {
-      syncMembersFromAuth(session.householdId);
+      await syncMembersFromAuth(session.householdId);
       showView("trabajos");
     }
   }

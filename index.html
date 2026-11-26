@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F2FA">
+<title>Homey - Tareas y Mesada</title>
+<link rel="icon" href="assets/img/mascot_rabbit_wave.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<!-- AUTH: welcome / login / onboarding / registration -->
+<div id="auth" class="app auth-app">
+
+  <!-- WELCOME -->
+  <section class="auth-view" id="auth-welcome">
+    <div class="auth-scroll">
+      <div class="homey-logo">
+        <svg viewBox="0 0 24 24" width="30" height="30"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="#1FB6C9" stroke="#1FB6C9" stroke-linejoin="round"/></svg>
+        <span>Homey</span>
+      </div>
+      <div class="mascot-group">
+        <img src="assets/img/mascot_bear_wave.svg" class="mg-bear" alt="">
+        <img src="assets/img/mascot_fox_crate.svg" class="mg-fox" alt="">
+        <img src="assets/img/mascot_gorilla.svg" class="mg-gorilla" alt="">
+        <img src="assets/img/mascot_rabbit_wave.svg" class="mg-rabbit" alt="">
+        <img src="assets/img/mascot_beaver_hero.svg" class="mg-beaver" alt="">
+      </div>
+      <h1 class="auth-title">Bienvenido</h1>
+      <p class="auth-subtitle">Asignar tareas. Transferir pagas. Enseñar ser responsable con el dinero.</p>
+    </div>
+    <div class="auth-actions">
+      <button class="btn btn-wide btn-teal" id="go-create-family">CREAR FAMILIA NUEVA</button>
+      <button class="btn btn-wide btn-green" id="go-login">MI FAMILIA YA TIENE UNA CUENTA</button>
+    </div>
+  </section>
+
+  <!-- HOUSEHOLD LOGIN -->
+  <section class="auth-view hidden" id="auth-login">
+    <header class="topbar topbar--sub">
+      <button class="back-btn" data-auth-back="auth-welcome" aria-label="Volver">←</button>
+    </header>
+    <div class="auth-scroll">
+      <h1 class="auth-h1">Registro del hogar</h1>
+      <form id="login-form" class="underline-form">
+        <div class="field-row">
+          <input type="text" id="li-household" placeholder="Nombre del hogar" autocomplete="off">
+          <button type="button" class="info-btn" data-info="El nombre que tu familia eligió al crear su hogar en Homey.">ⓘ</button>
+        </div>
+        <div class="field-row">
+          <input type="password" id="li-password" placeholder="Contraseña de familia" autocomplete="off">
+          <button type="button" class="eye-btn" data-toggle-for="li-password">👁</button>
+          <button type="button" class="info-btn" data-info="La contraseña compartida que usa toda la familia para entrar.">ⓘ</button>
+        </div>
+        <button type="button" class="link-btn" id="forgot-password">¿Has olvidado tu contraseña?</button>
+        <button type="submit" class="btn btn-wide btn-teal">INICIAR SESIÓN</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ONBOARDING STEP 1 -->
+  <section class="auth-view hidden" id="auth-onboard-1">
+    <div class="progress-track-top"><div class="progress-fill-top" style="width:25%"></div></div>
+    <div class="auth-scroll">
+      <div class="mascot-group">
+        <img src="assets/img/mascot_bear_wave.svg" class="mg-bear" alt="">
+        <img src="assets/img/mascot_fox_crate.svg" class="mg-fox" alt="">
+        <img src="assets/img/mascot_gorilla.svg" class="mg-gorilla" alt="">
+        <img src="assets/img/mascot_rabbit_wave.svg" class="mg-rabbit" alt="">
+        <img src="assets/img/mascot_beaver_hero.svg" class="mg-beaver" alt="">
+      </div>
+      <h2 class="auth-h2">Asignar tareas</h2>
+      <p class="auth-p">Elige tareas de la lista preestablecida o añade tus tareas a medida. Ajusta o establece la fecha de vencimiento, recurrencia, valor e imagen.</p>
+    </div>
+    <div class="auth-actions">
+      <button class="btn btn-wide btn-teal" data-auth-next="auth-onboard-2">SIGUIENTE</button>
+    </div>
+  </section>
+
+  <!-- ONBOARDING STEP 2 -->
+  <section class="auth-view hidden" id="auth-onboard-2">
+    <div class="progress-track-top"><div class="progress-fill-top" style="width:50%"></div></div>
+    <div class="auth-scroll">
+      <img src="assets/img/mascot_rabbit_cash.svg" class="solo-mascot" alt="">
+      <h2 class="auth-h2">Controlar la paga</h2>
+      <p class="auth-p">Lleva un control de los pagarés de la paga y marca los pagos en efectivo a medida que ocurren.</p>
+    </div>
+    <div class="auth-actions">
+      <button class="btn btn-wide btn-teal" data-auth-next="auth-registro-personal">SIGUIENTE</button>
+    </div>
+  </section>
+
+  <!-- REGISTRO (personal) -->
+  <section class="auth-view hidden" id="auth-registro-personal">
+    <div class="progress-track-top"><div class="progress-fill-top" style="width:75%"></div></div>
+    <header class="topbar topbar--sub">
+      <button class="back-btn" data-auth-back="auth-onboard-2" aria-label="Volver">←</button>
+    </header>
+    <div class="auth-scroll">
+      <h1 class="auth-h1">Registro</h1>
+      <form id="registro-personal-form" class="underline-form">
+        <div class="field-row">
+          <input type="text" id="rg-name" placeholder="Tu nombre" autocomplete="off" required>
+          <button type="button" class="info-btn" data-info="Así te verá el resto de tu familia.">ⓘ</button>
+        </div>
+        <div class="field-row">
+          <input type="email" id="rg-email" placeholder="Tu correo electrónico" autocomplete="off" required>
+          <button type="button" class="info-btn" data-info="Lo usaremos para recuperar tu cuenta si lo necesitas.">ⓘ</button>
+        </div>
+        <div class="field-row">
+          <input type="password" id="rg-password" placeholder="Elegir contraseña" autocomplete="off" required>
+          <button type="button" class="eye-btn" data-toggle-for="rg-password">👁</button>
+          <button type="button" class="info-btn" data-info="Tu contraseña personal, distinta de la del hogar.">ⓘ</button>
+        </div>
+        <button type="submit" class="btn btn-wide btn-teal">SIGUIENTE</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- REGISTRO (household) -->
+  <section class="auth-view hidden" id="auth-registro-hogar">
+    <div class="progress-track-top"><div class="progress-fill-top" style="width:100%"></div></div>
+    <header class="topbar topbar--sub">
+      <button class="back-btn" data-auth-back="auth-registro-personal" aria-label="Volver">←</button>
+    </header>
+    <div class="auth-scroll">
+      <h1 class="auth-h1">Nombre del hogar</h1>
+      <form id="registro-hogar-form" class="underline-form">
+        <div class="field-row">
+          <input type="text" id="rh-household" placeholder="Nombre del hogar" autocomplete="off" required>
+          <button type="button" class="info-btn" data-info="El nombre que identificará a tu familia en Homey.">ⓘ</button>
+        </div>
+        <div class="field-row">
+          <input type="password" id="rh-password" placeholder="Crear contraseña de familia" autocomplete="off" required>
+          <button type="button" class="eye-btn" data-toggle-for="rh-password">👁</button>
+          <button type="button" class="info-btn" data-info="Compártela con tu familia para que todos puedan entrar.">ⓘ</button>
+        </div>
+        <button type="submit" class="btn btn-wide btn-teal">CREAR FAMILIA</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- MEMBER SELECT -->
+  <section class="auth-view hidden" id="auth-member-select">
+    <header class="topbar topbar--sub">
+      <button class="back-btn" id="member-select-back" aria-label="Volver">←</button>
+    </header>
+    <div class="auth-scroll" style="align-items:stretch;text-align:left;">
+      <h1 class="auth-h1">Iniciar sesión con tu nombre de usuario</h1>
+      <div class="member-select-grid" id="member-select-grid"></div>
+    </div>
+  </section>
+
+  <!-- MEMBER LOGIN -->
+  <section class="auth-view hidden" id="auth-member-login">
+    <header class="topbar topbar--sub">
+      <button class="back-btn" data-auth-back="auth-member-select" aria-label="Volver">←</button>
+    </header>
+    <div class="auth-scroll">
+      <h1 class="auth-h1" style="text-align:center;">Iniciar sesión</h1>
+      <div class="wallet-avatar" id="member-login-avatar" style="width:110px;height:110px;font-size:40px;margin-bottom:12px;"></div>
+      <p class="member-login-name" id="member-login-name"></p>
+      <form id="member-login-form" class="underline-form" style="margin-top:18px;">
+        <div class="field-row">
+          <input type="password" id="ml-password" placeholder="Tu contraseña" autocomplete="off">
+          <button type="button" class="eye-btn" data-toggle-for="ml-password">👁</button>
+          <button type="button" class="info-btn" data-info="Tu contraseña personal, distinta de la del hogar.">ⓘ</button>
+        </div>
+        <button type="button" class="link-btn" id="member-forgot-password">¿Has olvidado tu contraseña?</button>
+        <button type="submit" class="btn btn-wide btn-teal">INICIAR SESIÓN</button>
+      </form>
+    </div>
+  </section>
+
+</div>
+
+<div id="app" class="app hidden">
+
+  <!-- Main header -->
+  <header class="topbar" id="main-header">
+    <button class="icon-btn" id="menu-btn" aria-label="Menú">
+      <svg viewBox="0 0 24 24" width="24" height="24"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+    </button>
+    <h1 class="topbar-title" id="family-title">Familia Rivas</h1>
+    <button class="avatar-btn" id="profile-btn"></button>
+  </header>
+
+  <!-- Sub-header (back arrow + title), used by add-flow screens -->
+  <header class="topbar topbar--sub hidden" id="sub-header">
+    <button class="back-btn" id="back-btn" aria-label="Volver">←</button>
+    <h1 class="topbar-title" id="sub-header-title">Añadir</h1>
+    <button class="icon-btn hidden" id="sub-header-kebab" aria-label="Opciones">⋮</button>
+  </header>
+
+  <main class="content" id="content">
+
+    <!-- TRABAJOS -->
+    <section class="view" id="view-trabajos">
+      <div class="filter-bar">
+        <span class="filter-label">Filtrar:</span>
+        <span class="filter-any" data-filter-for="trabajos">Cualquiera</span>
+        <div class="filter-avatars" id="filter-avatars-trabajos"></div>
+        <button class="icon-btn-sm" aria-label="Filtro">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path d="M3 5h18l-7 8v6l-4 2v-8z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/></svg>
+        </button>
+        <button class="add-square-btn" id="open-add-trabajo" aria-label="Añadir trabajo">+</button>
+      </div>
+      <div class="card-list" id="trabajos-list"></div>
+    </section>
+
+    <!-- RESPONSABILIDADES -->
+    <section class="view hidden" id="view-responsabilidades">
+      <div class="filter-bar">
+        <span class="filter-label">Filtrar:</span>
+        <span class="filter-any" data-filter-for="resp">Cualquiera</span>
+        <div class="filter-avatars" id="filter-avatars-resp"></div>
+        <button class="icon-btn-sm" aria-label="Filtro">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path d="M3 5h18l-7 8v6l-4 2v-8z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/></svg>
+        </button>
+        <button class="add-square-btn" id="open-add-resp" aria-label="Añadir responsabilidad">+</button>
+      </div>
+      <div class="card-list" id="resp-list"></div>
+    </section>
+
+    <!-- CHAT -->
+    <section class="view hidden" id="view-chat">
+      <div class="chat-list" id="chat-list"></div>
+    </section>
+
+    <!-- INFORMES -->
+    <section class="view hidden" id="view-informes">
+      <div class="empty-state">
+        <p class="empty-text">Todavía no hay informes disponibles.</p>
+      </div>
+    </section>
+
+    <!-- CARTERAS -->
+    <section class="view hidden" id="view-carteras">
+      <div class="wallet-grid" id="wallet-grid"></div>
+    </section>
+
+    <!-- ADD JOB (packs + custom) -->
+    <section class="view hidden" id="view-add-trabajo">
+      <div class="add-task-hero">
+        <img src="assets/img/mascot_rabbit_wave.svg" alt="" class="hero-mascot">
+        <button class="bubble-btn" id="open-custom-trabajo">
+          <span class="bubble-plus">+</span> Añadir tarea
+        </button>
+      </div>
+      <p class="hint-text">O simplemente descarga nuestras tareas preestablecidas y ahorra tiempo.</p>
+      <button type="button" class="link-btn" id="open-conjuntos-info" style="margin-bottom:14px;">¿Qué son los paquetes?</button>
+      <div class="pack-grid" id="pack-grid"></div>
+    </section>
+
+    <!-- CONJUNTOS intro -->
+    <section class="view hidden" id="view-conjuntos">
+      <div class="conjuntos-wrap">
+        <img src="assets/img/mascot_fox_crate.svg" alt="" class="conjuntos-mascot">
+        <h2 class="conjuntos-title">Conjuntos</h2>
+        <p class="conjuntos-text">Para establecer las tareas con más facilidad, hemos creado algunos paquetes preestablecidos. Pulsa en el paquete para empezar y asignar tareas a los miembros de familia. Se pueden editar todos los ajustes de las tareas.</p>
+        <button class="btn btn-wide" id="conjuntos-siguiente">SIGUIENTE</button>
+      </div>
+    </section>
+
+    <!-- TYPE CHOOSER (Trabajo vs Responsabilidad) -->
+    <!-- WIZARD STEP 1 (Padre only): Elegir tipo de tarea -->
+    <section class="view hidden" id="view-type-chooser">
+      <div class="wizard-type-grid">
+        <button class="wizard-type-card" id="choose-resp" data-type="responsabilidad">
+          <span class="wizard-type-icon">🧹</span>
+          <h3>Responsabilidad</h3>
+          <p>Premios del día y las pagas semanales se desbloquean finalizando las responsabilidades.</p>
+        </button>
+        <button class="wizard-type-card" id="choose-trabajo" data-type="trabajo">
+          <span class="wizard-type-icon">💵</span>
+          <h3>Trabajo</h3>
+          <p>Brinda a tus hijos la oportunidad de ganar dinero extra. Pero solo cuando todas las responsabilidades estén terminadas.</p>
+        </button>
+      </div>
+      <div class="auth-actions"><button class="btn btn-wide btn-teal" id="type-chooser-next">SIGUIENTE</button></div>
+    </section>
+
+    <!-- WIZARD STEP 2: Añadir detalles -->
+    <section class="view hidden" id="view-wizard-detalles">
+      <form id="wizard-detalles-form" class="underline-form" style="margin-bottom:18px;">
+        <div class="field-row">
+          <input type="text" id="wz-title" placeholder="Nombrar tarea" required>
+        </div>
+        <div class="field-row">
+          <input type="text" id="wz-description" placeholder="Descripción (opcional)">
+        </div>
+        <div class="field-row hidden" id="wz-price-row">
+          <input type="number" id="wz-price" placeholder="Precio ($)" min="0" step="0.01">
+        </div>
+      </form>
+      <div class="image-picker-card">
+        <h3>Establecer imagen opcional</h3>
+        <div class="image-picker-row">
+          <button type="button" class="image-picker-btn" id="wz-take-photo">
+            <svg viewBox="0 0 24 24" width="30" height="30"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
+            <span>Hacer una foto</span>
+          </button>
+          <div class="image-picker-divider"></div>
+          <button type="button" class="image-picker-btn" id="wz-gallery">
+            <svg viewBox="0 0 24 24" width="30" height="30"><rect x="3" y="4" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="9" cy="10" r="1.5" fill="currentColor" stroke="none"/><path d="M4 16l5-5 4 4 3-3 4 4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/></svg>
+            <span>Galería</span>
+          </button>
+        </div>
+        <img id="wz-image-preview" class="image-picker-preview hidden" alt="">
+        <input type="file" id="wz-image-input" accept="image/*" class="hidden">
+      </div>
+      <div class="auth-actions"><button class="btn btn-wide btn-teal" id="wizard-detalles-next">SIGUIENTE</button></div>
+    </section>
+
+    <!-- WIZARD STEP 3: ¿Para quién es esta tarea? -->
+    <section class="view hidden" id="view-wizard-para-quien">
+      <div class="member-select-grid" id="wizard-assignee-grid"></div>
+      <div class="auth-actions"><button class="btn btn-wide btn-teal" id="wizard-para-quien-next">SIGUIENTE</button></div>
+    </section>
+
+    <!-- WIZARD STEP 4: Fecha de vencimiento -->
+    <section class="view hidden" id="view-wizard-fecha">
+      <div class="auth-scroll">
+        <img src="assets/img/mascot_fox_crate.svg" class="conjuntos-mascot" alt="">
+        <h2 class="auth-h2">Fecha de vencimiento</h2>
+        <p class="auth-p">La fecha en la que se debe completar la tarea. Una notificación recordatoria se enviará una hora antes.</p>
+        <div class="wizard-date-row">
+          <input type="date" id="wz-due-date">
+          <input type="time" id="wz-due-time">
+        </div>
+      </div>
+      <div class="auth-actions"><button class="btn btn-wide btn-teal" id="wizard-fecha-next">SIGUIENTE</button></div>
+    </section>
+
+    <!-- WIZARD STEP 5: Recurrencia -->
+    <section class="view hidden" id="view-wizard-recurrencia">
+      <div class="auth-scroll">
+        <img src="assets/img/mascot_beaver_hero.svg" class="conjuntos-mascot" alt="">
+        <h2 class="auth-h2">Recurrencia</h2>
+        <p class="auth-p">La planificación de finalización repetida de tareas. Se puede establecer tareas para completar diariamente, en ciertos días de la semana o el mes.</p>
+        <div class="option-list" id="wizard-recurrencia-options">
+          <button type="button" class="option-row" data-value="none">Ninguna (una sola vez)</button>
+          <button type="button" class="option-row" data-value="daily">Diaria</button>
+          <button type="button" class="option-row" data-value="weekly">Días de la semana</button>
+          <button type="button" class="option-row" data-value="monthly">Mensual</button>
+        </div>
+        <div class="day-toggles hidden" id="wizard-recurrencia-days" style="margin-top:12px;"></div>
+      </div>
+      <div class="auth-actions"><button class="btn btn-wide btn-teal" id="wizard-recurrencia-next">SIGUIENTE</button></div>
+    </section>
+
+    <!-- WIZARD STEP 6: Disponibilidad -->
+    <section class="view hidden" id="view-wizard-disponibilidad">
+      <div class="auth-scroll">
+        <img src="assets/img/mascot_rabbit_wave.svg" class="conjuntos-mascot" alt="">
+        <h2 class="auth-h2">Disponibilidad</h2>
+        <p class="auth-p">Disponibilidad fija el tiempo para terminar la tarea con respecto a su fecha de caducidad. Tareas con disponibilidad 'pronto' pueden completarse en cualquier momento hasta la fecha de caducidad. Tareas 'fecha de caducidad' solamente se pueden completar en la fecha seleccionada. Tareas con disponibilidad 'tarde' se pueden completar en o después de la fecha seleccionada.</p>
+        <div class="option-list" id="wizard-disponibilidad-options">
+          <button type="button" class="option-row" data-value="pronto">Pronto</button>
+          <button type="button" class="option-row" data-value="caducidad">Fecha de caducidad</button>
+          <button type="button" class="option-row" data-value="tarde">Tarde</button>
+        </div>
+      </div>
+      <div class="auth-actions"><button class="btn btn-wide btn-teal" id="wizard-disponibilidad-next">SIGUIENTE</button></div>
+    </section>
+
+    <!-- WIZARD STEP 7: Verificación con foto -->
+    <section class="view hidden" id="view-wizard-foto">
+      <div class="auth-scroll">
+        <img src="assets/img/mascot_bear_wave.svg" class="conjuntos-mascot" alt="">
+        <h2 class="auth-h2">Verificación con foto</h2>
+        <p class="auth-p">Verificación con foto requiere que los niños hagan una foto de la tarea terminada para ser marcada como completada.</p>
+        <button type="button" class="switch" id="wizard-foto-switch" data-on="false"><span class="switch-knob"></span></button>
+      </div>
+      <div class="auth-actions"><button class="btn btn-wide btn-teal" id="wizard-foto-next">SIGUIENTE</button></div>
+    </section>
+
+    <!-- WIZARD STEP 8: Confirmar finalización -->
+    <section class="view hidden" id="view-wizard-aprobacion">
+      <div class="auth-scroll">
+        <img src="assets/img/mascot_beaver_rake.svg" class="conjuntos-mascot" alt="">
+        <h2 class="auth-h2">Confirmar finalización</h2>
+        <p class="auth-p">Si se habilita, la tarea no contará hacia la paga y el porcentaje del objetivo del día, ni sumara dinero para la cartera, hasta que esté aprobada por uno de los padres.</p>
+        <button type="button" class="switch" id="wizard-aprobacion-switch" data-on="false"><span class="switch-knob"></span></button>
+      </div>
+      <div class="auth-actions"><button class="btn btn-wide btn-teal" id="wizard-aprobacion-next">SIGUIENTE</button></div>
+    </section>
+
+    <!-- WIZARD STEP 9: Ajustes de tareas (resumen) -->
+    <section class="view hidden" id="view-wizard-resumen">
+      <div class="summary-row">
+        <span class="summary-label">Recurrencia <button type="button" class="info-btn" data-info="La planificación de finalización repetida de tareas.">ⓘ</button></span>
+        <span class="summary-chip" id="summary-recurrencia"></span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-label">Siguiente fecha de vencimiento <button type="button" class="info-btn" data-info="La próxima fecha en la que se debe completar la tarea.">ⓘ</button></span>
+        <span class="summary-chip" id="summary-due"></span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-label">Verificación con foto <button type="button" class="info-btn" data-info="Requiere que los niños hagan una foto de la tarea terminada.">ⓘ</button></span>
+        <button type="button" class="switch" id="summary-foto-switch" data-on="false"><span class="switch-knob"></span></button>
+      </div>
+      <div class="summary-row">
+        <span class="summary-label">Necesita aprobación <button type="button" class="info-btn" data-info="La tarea no sumará a la paga ni a la cartera hasta que un padre la apruebe.">ⓘ</button></span>
+        <button type="button" class="switch" id="summary-aprobacion-switch" data-on="false"><span class="switch-knob"></span></button>
+      </div>
+      <div class="auth-actions"><button class="btn btn-wide btn-teal" id="wizard-terminado">TERMINADO</button></div>
+    </section>
+
+    <!-- NINO/ADOLESCENTE: simple suggestion forms -->
+    <section class="view hidden" id="view-custom-trabajo">
+      <h2 class="section-title">Sugerir un trabajo</h2>
+      <form id="trabajo-form" class="form-card">
+        <label>Título
+          <input type="text" id="tj-title" placeholder="Ej: Doblar la ropa" required>
+        </label>
+        <label>Descripción
+          <input type="text" id="tj-description" placeholder="Ej: Doblar y guardar toda la ropa limpia">
+        </label>
+        <button type="submit" class="btn btn-primary">Guardar tarea</button>
+      </form>
+    </section>
+
+    <section class="view hidden" id="view-custom-resp">
+      <h2 class="section-title">Sugerir una responsabilidad</h2>
+      <form id="resp-form" class="form-card">
+        <label>Título
+          <input type="text" id="rp-title" placeholder="Ej: Ordenar la mochila" required>
+        </label>
+        <label>Descripción
+          <input type="text" id="rp-description" placeholder="Ej: Ordenar la mochila para el día siguiente">
+        </label>
+        <button type="submit" class="btn btn-primary">Guardar responsabilidad</button>
+      </form>
+    </section>
+
+    <!-- PACK DETAIL -->
+    <section class="view hidden" id="view-pack-detail">
+      <div class="detail-photo" id="pack-detail-photo"></div>
+      <div class="detail-body">
+        <div class="detail-row">
+          <span id="pack-detail-count"></span>
+          <span class="detail-price" id="pack-detail-price"></span>
+        </div>
+        <p class="detail-description" id="pack-detail-description"></p>
+      </div>
+      <div class="auth-actions">
+        <button class="btn btn-wide btn-teal" id="pack-detail-action">ASIGNAR PAQUETE</button>
+      </div>
+    </section>
+
+    <!-- JOB DETAIL -->
+    <section class="view hidden" id="view-job-detail">
+      <div class="detail-photo" id="job-detail-photo"></div>
+      <div class="detail-body">
+        <div class="detail-row">
+          <span id="job-detail-schedule"></span>
+          <span class="detail-price" id="job-detail-price"></span>
+        </div>
+        <p class="detail-meta-line" id="job-detail-assignee"></p>
+        <p class="detail-badges" id="job-detail-badges"></p>
+        <p class="detail-description" id="job-detail-description"></p>
+        <img id="job-detail-completion-photo" class="image-picker-preview hidden" alt="">
+      </div>
+      <div class="auth-actions job-detail-actions" id="job-detail-approval-actions" style="display:none;">
+        <button class="btn btn-ghost" id="job-detail-reject">RECHAZAR</button>
+        <button class="btn btn-green" id="job-detail-approve">APROBAR</button>
+      </div>
+      <div class="auth-actions job-detail-actions" id="job-detail-normal-actions">
+        <button class="btn btn-ghost" id="job-detail-comment">COMENTAR</button>
+        <button class="btn btn-green" id="job-detail-finish">MARCAR COMO TERMINADO</button>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="chat-input-bar hidden" id="chat-input-bar">
+    <input type="text" id="chat-text" placeholder="Di algo">
+    <button class="chat-send" id="chat-send-btn" aria-label="Enviar">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 11l18-8-8 18-2-8z" fill="white"/></svg>
+    </button>
+  </div>
+
+  <nav class="bottom-nav" id="bottom-nav">
+    <button class="nav-btn active" data-view="trabajos">
+      <svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22"><rect x="2" y="6" width="20" height="14" rx="3" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M8 6V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1" stroke="currentColor" stroke-width="1.8" fill="none"/><text x="12" y="16.5" font-size="8" text-anchor="middle" fill="currentColor" stroke="none">$</text></svg>
+      <span>Trabajos</span>
+    </button>
+    <button class="nav-btn" data-view="responsabilidades">
+      <svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22"><rect x="3" y="3" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.8" fill="none"/><rect x="7" y="11" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>
+      <span>Responsabil…</span>
+    </button>
+    <button class="nav-btn" data-view="chat">
+      <svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22"><path d="M4 5h16v11H9l-5 4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none"/></svg>
+      <span>Chat</span>
+    </button>
+    <button class="nav-btn" data-view="informes">
+      <svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22"><rect x="3" y="4" width="18" height="16" rx="3" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M6 14l3-4 3 3 3-6 3 4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      <span>Informes</span>
+    </button>
+    <button class="nav-btn" data-view="carteras">
+      <svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22"><rect x="3" y="6" width="18" height="13" rx="2.5" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M3 10h18" stroke="currentColor" stroke-width="1.8"/><circle cx="16.5" cy="14" r="1.4" fill="currentColor" stroke="none"/></svg>
+      <span>Carteras</span>
+    </button>
+  </nav>
+
+</div>
+
+<!-- Side drawer -->
+<div class="drawer-overlay hidden" id="drawer-overlay">
+  <nav class="drawer" id="drawer">
+    <button class="drawer-item" data-action="ampliar">
+      <svg viewBox="0 0 24 24" width="22" height="22"><rect x="3" y="3" width="13" height="9" rx="2" stroke="currentColor" stroke-width="1.6" fill="none"/><rect x="8" y="12" width="13" height="9" rx="2" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
+      <span>Ampliar</span>
+    </button>
+    <button class="drawer-item" data-action="ajustes">
+      <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2.1-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2.1 1.2l-2.3-.9-2 3.4 2 1.5A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.2l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2.1 1.2L10 21h4l.5-2.6a7 7 0 0 0 2.1-1.2l2.3.9 2-3.4-2-1.5A7 7 0 0 0 19 12Z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"/></svg>
+      <span>Ajustes</span>
+    </button>
+    <button class="drawer-item" data-action="ayuda">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M7 2h8l4 4v16H7z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M15 2v4h4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/></svg>
+      <span>Ayuda</span>
+    </button>
+    <button class="drawer-item" data-action="compartir">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      <span>Compartir</span>
+    </button>
+    <button class="drawer-item" data-action="afiliados">
+      <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="5" cy="19" r="2.2" stroke="currentColor" stroke-width="1.5" fill="none"/><circle cx="19" cy="19" r="2.2" stroke="currentColor" stroke-width="1.5" fill="none"/><circle cx="12" cy="6" r="2.6" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M12 8.5V14M12 14 6.5 17M12 14l5.5 3" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+      <span>Afiliados</span>
+    </button>
+    <div class="drawer-gap"></div>
+    <button class="drawer-item" data-action="cuenta">
+      <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="9" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1" fill="currentColor" stroke="none"/><path d="M8 15c1.2 1.3 2.6 2 4 2s2.8-.7 4-2" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+      <span>Cambiar cuenta</span>
+    </button>
+    <button class="drawer-item" data-action="salir">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3v9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M6 6.5a8 8 0 1 0 12 0" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>
+      <span>Cerrar sesión</span>
+    </button>
+    <button class="drawer-item" data-action="eliminar">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-9 0 1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      <span>Eliminar familia</span>
+    </button>
+  </nav>
+</div>
+
+<!-- Add-member modal -->
+<div class="modal-overlay hidden" id="member-modal-overlay">
+  <div class="modal-card">
+    <h3>Nuevo miembro</h3>
+    <label>Nombre
+      <input type="text" id="new-member-name" placeholder="Ej: Lucía">
+    </label>
+    <label>Rol
+      <select id="new-member-role">
+        <option value="Padre">Padre</option>
+        <option value="Adolescente">Adolescente</option>
+        <option value="Niño" selected>Niño</option>
+      </select>
+    </label>
+    <label>Contraseña
+      <input type="password" id="new-member-password" placeholder="Contraseña para iniciar sesión">
+    </label>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="member-modal-cancel">Cancelar</button>
+      <button class="btn btn-primary" id="member-modal-save">Añadir</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="completion-photo-input" accept="image/*" class="hidden">
+<div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

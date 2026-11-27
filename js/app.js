@@ -2,6 +2,7 @@ import {
   signUp, logIn, logOut, getSession, onAuthChange,
   listMembers, memberLogIn, addMember as authAddMember, switchMember,
 } from "./auth.js";
+import { supabase } from "./supabase-client.js";
 
 (() => {
   "use strict";
@@ -11,6 +12,7 @@ import {
   const PALETTE = ["#9C3D80", "#4FB8D9", "#E08A52", "#79B88A", "#E8B65A", "#5D84B5"];
 
   function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
+  function newTaskId() { return (crypto.randomUUID ? crypto.randomUUID() : uid()); }
   function todayKey() { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }
   function todayWeekday() { return new Date().getDay(); }
   function formatMoney(cents) { return "$" + (cents / 100).toFixed(2); }
@@ -228,10 +230,11 @@ import {
     // real logged-in members (synced in via syncMembersFromAuth). These
     // sample jobs are unassigned ("Gratis para todos") so they don't
     // reference any particular member id.
+    const seedDefaults = { pendingApprovalDays: [], recurrenceType: "weekly", dueDate: null, dueTime: "", availability: "pronto", photoVerification: false, needsApproval: false, imageDataUrl: null, completionPhoto: null };
     const trabajos = [
-      { id: "t1", title: "Sacar la basura", description: "Sacar la basura y los reciclables a la vereda.", assignee: null, days: mwf, priceCents: 1000, doneDays: [] },
-      { id: "t2", title: "Lavar el auto", description: "Lavado de auto completo.", assignee: null, days: weekend, priceCents: 2000, doneDays: [] },
-      { id: "t3", title: "Cuidar al perro", description: "Dar de comer y sacar a pasear al perro.", assignee: null, days: allDays, priceCents: 500, doneDays: [] },
+      { ...seedDefaults, id: newTaskId(), title: "Sacar la basura", description: "Sacar la basura y los reciclables a la vereda.", assignee: null, days: mwf, priceCents: 1000, doneDays: [] },
+      { ...seedDefaults, id: newTaskId(), title: "Lavar el auto", description: "Lavado de auto completo.", assignee: null, days: weekend, priceCents: 2000, doneDays: [] },
+      { ...seedDefaults, id: newTaskId(), title: "Cuidar al perro", description: "Dar de comer y sacar a pasear al perro.", assignee: null, days: allDays, priceCents: 500, doneDays: [] },
     ];
 
     return { members: [], trabajos, responsabilidades: [], chat: [], filterTrabajos: "any", filterResp: "any" };
@@ -244,8 +247,93 @@ import {
     } catch (e) { /* ignore */ }
     return defaultState();
   }
-  function saveState() {
+  function saveLocalStateOnly() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+  }
+
+  // ---- Task sync (Supabase) ----
+  //
+  // Trabajos/responsabilidades used to live only in this browser's
+  // localStorage, so a task assigned on one device/member never showed up
+  // for anyone signed into the same household from a different device.
+  // saveState() still writes to localStorage immediately (instant, works
+  // offline), then schedules a debounced push of the full task lists to
+  // Supabase so every device signed into the household converges on the
+  // same tasks.
+  let taskSyncTimer = null;
+  let tasksSyncedForHousehold = null;
+
+  function taskToRow(item, kind, householdId) {
+    return {
+      id: item.id, household_id: householdId, kind,
+      title: item.title, description: item.description || "",
+      assignee: item.assignee || null, price_cents: item.priceCents || 0,
+      image_data_url: item.imageDataUrl || null,
+      recurrence_type: item.recurrenceType || "weekly",
+      days: item.days || [true, true, true, true, true, true, true],
+      due_date: item.dueDate || null, due_time: item.dueTime || "",
+      availability: item.availability || "pronto",
+      photo_verification: !!item.photoVerification, needs_approval: !!item.needsApproval,
+      done_days: item.doneDays || [], pending_approval_days: item.pendingApprovalDays || [],
+      completion_photo: item.completionPhoto || null,
+    };
+  }
+
+  function rowToTask(row) {
+    return {
+      id: row.id, title: row.title, description: row.description || "",
+      assignee: row.assignee, priceCents: row.price_cents || 0,
+      imageDataUrl: row.image_data_url || null,
+      recurrenceType: row.recurrence_type || "weekly",
+      days: row.days || [true, true, true, true, true, true, true],
+      dueDate: row.due_date, dueTime: row.due_time || "",
+      availability: row.availability || "pronto",
+      photoVerification: !!row.photo_verification, needsApproval: !!row.needs_approval,
+      doneDays: row.done_days || [], pendingApprovalDays: row.pending_approval_days || [],
+      completionPhoto: row.completion_photo || null,
+    };
+  }
+
+  async function pushTasksToSupabase(householdId) {
+    const rows = [
+      ...state.trabajos.map(t => taskToRow(t, "trabajo", householdId)),
+      ...state.responsabilidades.map(t => taskToRow(t, "responsabilidad", householdId)),
+    ];
+    const localIds = new Set(rows.map(r => r.id));
+    const { data: existing } = await supabase.from("tasks").select("id").eq("household_id", householdId);
+    const toDelete = (existing || []).map(r => r.id).filter(id => !localIds.has(id));
+    if (rows.length > 0) await supabase.from("tasks").upsert(rows);
+    if (toDelete.length > 0) await supabase.from("tasks").delete().in("id", toDelete);
+  }
+
+  function scheduleTaskSync() {
+    const session = getSession();
+    if (!session) return;
+    clearTimeout(taskSyncTimer);
+    taskSyncTimer = setTimeout(() => { pushTasksToSupabase(session.householdId); }, 400);
+  }
+
+  /** Pulls this household's tasks from Supabase (source of truth across
+   * devices); if it has none yet (brand new household), pushes this
+   * browser's current tasks up instead, so the demo seed isn't lost. */
+  async function syncTasksFromSupabase(householdId) {
+    if (tasksSyncedForHousehold === householdId) return;
+    tasksSyncedForHousehold = householdId;
+    const { data, error } = await supabase.from("tasks").select("*").eq("household_id", householdId);
+    if (error) { tasksSyncedForHousehold = null; return; }
+    if (!data || data.length === 0) {
+      await pushTasksToSupabase(householdId);
+      return;
+    }
+    state.trabajos = data.filter(r => r.kind === "trabajo").map(rowToTask);
+    state.responsabilidades = data.filter(r => r.kind === "responsabilidad").map(rowToTask);
+    saveLocalStateOnly();
+    renderCurrentView();
+  }
+
+  function saveState() {
+    saveLocalStateOnly();
+    scheduleTaskSync();
   }
 
   let state = loadState();
@@ -353,7 +441,7 @@ import {
 
   function newItemDefaults(overrides) {
     return Object.assign({
-      id: uid(), description: "", assignee: null,
+      id: newTaskId(), description: "", assignee: null,
       recurrenceType: "weekly", days: [true, true, true, true, true, true, true],
       dueDate: todayISO(), dueTime: "", availability: "pronto",
       photoVerification: false, needsApproval: false,
@@ -409,7 +497,13 @@ import {
       if (existing) existing.name = am.name;
       else state.members.push({ id: am.id, name: am.name, color: nextPaletteColor(), balanceCents: 0 });
     });
-    saveState();
+    // Local-only (members are already synced to Supabase by auth.js): must
+    // NOT go through saveState(), which would schedule a task push using
+    // whatever is in state.trabajos right now - still the local seed, since
+    // syncTasksFromSupabase (called right after this) hasn't pulled the
+    // household's real tasks yet. That race would push the stale seed and
+    // delete every real task the household already had.
+    saveLocalStateOnly();
   }
 
   function sendChatMessage(text) {
@@ -482,6 +576,7 @@ import {
       showAuthView("auth-member-select");
     } else {
       await syncMembersFromAuth(session.householdId);
+      await syncTasksFromSupabase(session.householdId);
       showView("trabajos");
     }
   }

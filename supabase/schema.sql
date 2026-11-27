@@ -97,3 +97,36 @@ create policy "household_members_all_own" on household_members
   with check (household_id = auth.uid());
 
 grant select, insert, update, delete on household_members to authenticated;
+
+-- Trabajos/responsabilidades (tasks). Previously kept only in each
+-- browser's localStorage, so a task created on one device/member never
+-- appeared on another device signed into the same household.
+create table if not exists tasks (
+  id uuid primary key default gen_random_uuid(),
+  household_id uuid not null references households (id) on delete cascade,
+  kind text not null check (kind in ('trabajo', 'responsabilidad')),
+  title text not null,
+  description text not null default '',
+  assignee uuid,
+  price_cents integer not null default 0,
+  image_data_url text,
+  recurrence_type text not null default 'weekly',
+  days jsonb not null default '[true,true,true,true,true,true,true]',
+  due_date text,
+  due_time text,
+  availability text not null default 'pronto',
+  photo_verification boolean not null default false,
+  needs_approval boolean not null default false,
+  done_days jsonb not null default '[]',
+  pending_approval_days jsonb not null default '[]',
+  completion_photo text,
+  created_at timestamptz not null default now()
+);
+
+alter table tasks enable row level security;
+
+create policy "tasks_all_own" on tasks
+  for all using (household_id = auth.uid())
+  with check (household_id = auth.uid());
+
+grant select, insert, update, delete on tasks to authenticated;

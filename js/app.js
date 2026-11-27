@@ -119,30 +119,37 @@ import { supabase } from "./supabase-client.js";
     return names.slice(0, -1).join(", ") + " y " + names[names.length - 1];
   }
 
+  // Each entry matches keywords in a task's title to one of our own mascot
+  // illustrations, reused from the welcome/onboarding art so task cards
+  // show a matching character instead of a generic icon.
   const JOB_ICONS = [
-    { keys: ["basura", "reciclaje"], icon: "🗑️" },
-    { keys: ["plato", "cocina", "lavar los platos"], icon: "🍽️" },
-    { keys: ["perro", "mascota", "gato"], icon: "🐾" },
-    { keys: ["auto", "carro"], icon: "🚗" },
-    { keys: ["jardín", "jardin", "planta", "césped", "cesped"], icon: "🌱" },
-    { keys: ["cama"], icon: "🛏️" },
-    { keys: ["ropa", "lavandería", "lavanderia"], icon: "🧺" },
-    { keys: ["ventana"], icon: "🪟" },
-    { keys: ["piso", "suelo", "aspirar", "barrer", "trapear"], icon: "🧹" },
-    { keys: ["mochila", "escuela", "tarea escolar"], icon: "🎒" },
+    { keys: ["plato", "cocina", "lavar los platos"], img: "assets/img/mascot_rabbit_dishes.svg" },
+    { keys: ["piso", "suelo", "aspirar", "barrer", "trapear", "alfombra"], img: "assets/img/mascot_rabbit_vacuum.svg" },
+    { keys: ["ventana", "vidrio"], img: "assets/img/mascot_fox_window.svg" },
+    { keys: ["jardín", "jardin", "planta", "césped", "cesped", "hojas", "patio"], img: "assets/img/mascot_beaver_rake.svg" },
+    { keys: ["baño", "bano", "ducha", "tina"], img: "assets/img/mascot_beaver_bucket.svg" },
+    { keys: ["juguete", "habitación", "habitacion", "pieza"], img: "assets/img/mascot_fox_toychest.svg" },
+    { keys: ["ordenar", "guardar", "caja", "clóset", "closet"], img: "assets/img/mascot_fox_crate.svg" },
+    { keys: ["regalo", "navidad", "navideñ"], img: "assets/img/mascot_gorilla_gift.svg" },
+    { keys: ["mochila", "escuela", "tarea escolar", "colegio"], img: "assets/img/mascot_bear_backpack.svg" },
+    { keys: ["basura", "reciclaje", "auto", "carro"], img: "assets/img/mascot_gorilla.svg" },
+    { keys: ["perro", "mascota", "gato", "cama", "ropa", "lavandería", "lavanderia"], img: "assets/img/mascot_beaver_hero.svg" },
   ];
-  function iconFor(title) {
+  const DEFAULT_JOB_MASCOT = "assets/img/mascot_bear_wave.svg";
+  function mascotFor(title) {
     const t = title.toLowerCase();
-    for (const entry of JOB_ICONS) if (entry.keys.some(k => t.includes(k))) return entry.icon;
-    return "⭐";
+    for (const entry of JOB_ICONS) if (entry.keys.some(k => t.includes(k)) && entry.img) return entry.img;
+    return null;
   }
 
-  /** Thumbnail style+contents for a job/responsabilidad card: its own photo when set, else a colored emoji tile. */
+  /** Thumbnail style+contents for a job/responsabilidad card: its own photo
+   * when set, else a matching mascot illustration, else a plain emoji. */
   function thumbMarkup(item, color) {
     if (item.imageDataUrl) {
       return { style: `background-image:url('${item.imageDataUrl}');background-size:cover;background-position:center;`, inner: "" };
     }
-    return { style: `background:${color}`, inner: iconFor(item.title) };
+    const mascot = mascotFor(item.title) || DEFAULT_JOB_MASCOT;
+    return { style: `background:${color}`, inner: `<img src="${mascot}" class="job-thumb-mascot" alt="">` };
   }
 
   // ---- Task packs (pre-made bundles of jobs) ----
@@ -949,11 +956,12 @@ import { supabase } from "./supabase-client.js";
     if (job.imageDataUrl) {
       photo.className = "detail-photo";
       photo.style.background = `url('${job.imageDataUrl}') center/cover no-repeat`;
-      photo.textContent = "";
+      photo.innerHTML = "";
     } else {
-      photo.className = "detail-photo job-photo";
+      const mascot = mascotFor(job.title) || DEFAULT_JOB_MASCOT;
+      photo.className = "detail-photo";
       photo.style.background = m ? m.color : "#B7B2C9";
-      photo.textContent = iconFor(job.title);
+      photo.innerHTML = `<img src="${mascot}" class="detail-photo-mascot" alt="">`;
     }
     document.getElementById("job-detail-schedule").textContent = `Disponible: ${scheduleText(job)}`;
     document.getElementById("job-detail-price").textContent = formatMoney(job.priceCents);

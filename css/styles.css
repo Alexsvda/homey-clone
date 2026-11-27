@@ -169,7 +169,10 @@ button, input, select { font-family: inherit; }
   font-size: 24px;
   color: white;
   cursor: pointer;
+  overflow: hidden;
 }
+.job-thumb-mascot { width: 92%; height: 92%; object-fit: contain; }
+.detail-photo-mascot { width: 55%; max-width: 190px; }
 .job-main { flex: 1; min-width: 0; cursor: pointer; }
 .job-title { font-weight: 700; font-size: 14px; }
 .job-meta { font-size: 11.5px; color: var(--text-soft); margin-top: 2px; }

@@ -1,6 +1,7 @@
 import {
   signUp, logIn, logOut, getSession, onAuthChange,
   listMembers, memberLogIn, addMember as authAddMember, switchMember,
+  renameHousehold, changeHouseholdPassword, renameMember, changeMemberPassword,
 } from "./auth.js";
 import { supabase } from "./supabase-client.js";
 
@@ -518,7 +519,8 @@ import { supabase } from "./supabase-client.js";
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    const duration = Math.max(2200, Math.min(6000, msg.length * 60));
+    toastTimer = setTimeout(() => el.classList.remove("show"), duration);
   }
 
   // ---- Auth flow ----
@@ -585,10 +587,11 @@ import { supabase } from "./supabase-client.js";
   const VIEW_IDS = ["trabajos", "responsabilidades", "chat", "informes", "carteras",
     "add-trabajo", "conjuntos", "type-chooser", "custom-trabajo", "custom-resp", "pack-detail", "job-detail",
     "wizard-detalles", "wizard-para-quien", "wizard-fecha", "wizard-recurrencia", "wizard-disponibilidad",
-    "wizard-foto", "wizard-aprobacion", "wizard-resumen"];
+    "wizard-foto", "wizard-aprobacion", "wizard-resumen", "ajustes", "ayuda"];
   const MAIN_VIEWS = ["trabajos", "responsabilidades", "chat", "informes", "carteras"];
   let currentView = "trabajos";
   let typeChooserOrigin = "trabajos"; // which tab's "+" opened the chooser/suggestion form
+  let drawerOrigin = "trabajos"; // which tab the side menu was opened from (Ajustes/Ayuda back target)
 
   const BACK_MAP = {
     conjuntos: "add-trabajo",
@@ -605,6 +608,8 @@ import { supabase } from "./supabase-client.js";
     "wizard-foto": "wizard-disponibilidad",
     "wizard-aprobacion": "wizard-foto",
     "wizard-resumen": "wizard-aprobacion",
+    "ajustes": () => drawerOrigin,
+    "ayuda": () => drawerOrigin,
   };
 
   const SUB_TITLES = {
@@ -614,7 +619,7 @@ import { supabase } from "./supabase-client.js";
     "wizard-para-quien": "¿Para quién es esta tarea?", "wizard-fecha": "Fecha de vencimiento",
     "wizard-recurrencia": "Recurrencia", "wizard-disponibilidad": "Disponibilidad",
     "wizard-foto": "Verificación con foto", "wizard-aprobacion": "Confirmar finalización",
-    "wizard-resumen": "Ajustes de tareas",
+    "wizard-resumen": "Ajustes de tareas", "ajustes": "Ajustes", "ayuda": "Ayuda",
   };
 
   function showView(name) {
@@ -650,6 +655,7 @@ import { supabase } from "./supabase-client.js";
     else if (currentView === "job-detail") renderJobDetail();
     else if (currentView === "wizard-para-quien") renderWizardAssigneeGrid();
     else if (currentView === "wizard-resumen") renderWizardResumen();
+    else if (currentView === "ajustes") renderAjustes();
   }
 
   function renderHeader() {
@@ -1031,8 +1037,99 @@ import { supabase } from "./supabase-client.js";
       if (action === "salir") logOut();
       else if (action === "cuenta") switchMember();
       else if (action === "eliminar") showToast("Acción no disponible en esta vista previa.");
+      else if (action === "ajustes") { drawerOrigin = currentView; showView("ajustes"); }
+      else if (action === "ayuda") { drawerOrigin = currentView; showView("ayuda"); }
+      else if (action === "compartir") {
+        const text = "Echa un vistazo a Homey. Una app que ayuda con tareas y pagas.";
+        if (navigator.share) navigator.share({ text }).catch(() => {});
+        else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => showToast("Copiado al portapapeles."));
+        else showToast(text);
+      }
       else showToast("Próximamente disponible.");
     });
+  });
+
+  // ---- Ajustes ----
+  function renderAjustes() {
+    const session = getSession();
+    document.getElementById("setting-household-name").textContent = session ? session.householdName : "";
+    document.getElementById("setting-member-count").textContent = String(state.members.length);
+    document.getElementById("setting-member-name").textContent = session ? session.memberName : "";
+  }
+
+  document.querySelectorAll('#view-ajustes .settings-row').forEach(row => {
+    row.addEventListener("click", async () => {
+      const session = getSession();
+      const setting = row.dataset.setting;
+      if (setting === "household-name") {
+        const name = prompt("Nuevo nombre del hogar:", session.householdName);
+        if (name === null) return;
+        const { error } = await renameHousehold(session.householdId, name);
+        showToast(error || "Nombre actualizado.");
+        renderAjustes();
+        renderHeader();
+      } else if (setting === "household-password") {
+        const pass = prompt("Nueva contraseña de familia:");
+        if (pass === null) return;
+        const { error } = await changeHouseholdPassword(pass);
+        showToast(error || "Contraseña actualizada.");
+      } else if (setting === "members") {
+        showView("carteras");
+      } else if (setting === "reset-household") {
+        if (!confirm("Esto borrará todos los trabajos y responsabilidades del hogar. ¿Continuar?")) return;
+        state.trabajos = [];
+        state.responsabilidades = [];
+        saveState();
+        showToast("Hogar restablecido.");
+        showView("trabajos");
+      } else if (setting === "clear-chat") {
+        if (!confirm("¿Borrar todos los mensajes del chat?")) return;
+        state.chat = [];
+        saveState();
+        showToast("Chat borrado.");
+      } else if (setting === "invite") {
+        const text = `Únete a nuestro hogar "${session.householdName}" en Homey. Pide la contraseña de familia a quien te invitó.`;
+        if (navigator.share) {
+          navigator.share({ text }).catch(() => {});
+        } else if (navigator.clipboard) {
+          navigator.clipboard.writeText(text).then(() => showToast("Invitación copiada al portapapeles."));
+        } else {
+          showToast(text);
+        }
+      } else if (setting === "member-name") {
+        const name = prompt("Tu nombre:", session.memberName);
+        if (name === null) return;
+        const { error } = await renameMember(session.memberId, name);
+        if (!error) {
+          const m = member(session.memberId);
+          if (m) m.name = name;
+          saveState();
+        }
+        showToast(error || "Nombre actualizado.");
+        renderAjustes();
+        renderHeader();
+      } else if (setting === "member-password") {
+        const pass = prompt("Tu nueva contraseña:");
+        if (pass === null) return;
+        const { error } = await changeMemberPassword(session.memberId, pass);
+        showToast(error || "Contraseña actualizada.");
+      } else if (setting === "support") {
+        showToast("Soporte no disponible en esta versión de prueba.");
+      } else if (setting === "terms") {
+        showToast("Términos de servicio no disponibles en esta versión de prueba.");
+      }
+    });
+  });
+
+  const HELP_TEXT = {
+    tutorial: "Crea una tarea con el botón \"+\", elige Trabajo o Responsabilidad, y asígnala a un miembro.",
+    glosario: "Trabajo: tarea que paga dinero. Responsabilidad: tarea diaria que desbloquea la paga.",
+    manual: "Usa los filtros para ver las tareas de cada miembro, y Carteras para ver los saldos.",
+    faq: "¿No ves una tarea? Pide a quien la creó que vuelva a entrar para sincronizarla.",
+    feedback: "Gracias por probar Homey - cuéntale a quien te compartió la app qué deberíamos mejorar.",
+  };
+  document.querySelectorAll('#view-ayuda .settings-row').forEach(row => {
+    row.addEventListener("click", () => showToast(HELP_TEXT[row.dataset.help] || "Próximamente disponible."));
   });
 
   document.getElementById("back-btn").addEventListener("click", () => goBackFrom(currentView));

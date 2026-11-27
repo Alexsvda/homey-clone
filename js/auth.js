@@ -272,3 +272,39 @@ export async function logOut() {
   await supabase.auth.signOut();
   notify(null);
 }
+
+/** Renames the household (Ajustes > Cambiar nombre). Returns { error }. */
+export async function renameHousehold(householdId, newName) {
+  newName = (newName || "").trim();
+  if (!newName) return { error: "Ingresa un nombre." };
+  const { error } = await supabase.from("households").update({ name: newName }).eq("id", householdId);
+  if (error) return { error: "No se pudo cambiar el nombre. Intenta de nuevo." };
+  if (currentSession) notify({ ...currentSession, householdName: newName });
+  return { error: null };
+}
+
+/** Changes the household's shared family password (Ajustes > Contraseña). */
+export async function changeHouseholdPassword(newPassword) {
+  if (!newPassword) return { error: "Ingresa una contraseña." };
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) return { error: "No se pudo cambiar la contraseña. Intenta de nuevo." };
+  return { error: null };
+}
+
+/** Renames a member's own profile (Ajustes > Editar mis datos). */
+export async function renameMember(memberId, newName) {
+  newName = (newName || "").trim();
+  if (!newName) return { error: "Ingresa un nombre." };
+  const { error } = await supabase.from("household_members").update({ name: newName }).eq("id", memberId);
+  if (error) return { error: "No se pudo cambiar el nombre. Intenta de nuevo." };
+  if (currentSession && currentSession.memberId === memberId) notify({ ...currentSession, memberName: newName });
+  return { error: null };
+}
+
+/** Changes a member's own login password (Ajustes > Contraseña del usuario). */
+export async function changeMemberPassword(memberId, newPassword) {
+  if (!newPassword) return { error: "Ingresa una contraseña." };
+  const { error } = await supabase.from("household_members").update({ password_hash: weakHash(newPassword) }).eq("id", memberId);
+  if (error) return { error: "No se pudo cambiar la contraseña. Intenta de nuevo." };
+  return { error: null };
+}
